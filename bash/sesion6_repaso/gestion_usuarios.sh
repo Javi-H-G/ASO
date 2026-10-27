@@ -7,13 +7,13 @@ error() {
 }
 
 generar_id() {
-    local nombre="$1"
-    local apellido1="$2"
-    local apellido2="$3"
+     nombre="$1"
+     apellido1="$2"
+     apellido2="$3"
 
-    local l_nom=$(echo "$nombre" | tr 'A-Z' 'a-z' | cut -c1-2)
-    local l_ap1=$(echo "$apellido1" | tr 'A-Z' 'a-z' | cut -c1-2)
-    local l_ap2=$(echo "$apellido2" | tr 'A-Z' 'a-z' | cut -c1-1)
+     l_nom=$(echo "$nombre" | tr 'A-Z' 'a-z' | cut -c1-2)
+     l_ap1=$(echo "$apellido1" | tr 'A-Z' 'a-z' | cut -c1-2)
+     l_ap2=$(echo "$apellido2" | tr 'A-Z' 'a-z' | cut -c1-1)
 
     echo "alu${l_nom}${l_ap1}${l_ap2}"
 }
