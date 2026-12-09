@@ -1,0 +1,13 @@
+all:
+  vars:
+    ansible_password: "{{ vault_ssh_password | default('ansible') }}"
+    ansible_become_password: "{{ vault_ssh_password | default('ansible') }}"
+  children:
+    web:
+      hosts:
+        nodo-web:
+          ansible_host: nodo-web
+    servicios:
+      hosts:
+        nodo-servicios:
+          ansible_host: nodo-servicios

@@ -1,0 +1,5 @@
+---
+rol_nodo: "Portal Web de Torneos"
+web_port: 80
+web_root: "/var/www/arena"
+torneo_activo: "Copa Invierno 2026 - Valorant & LoL"

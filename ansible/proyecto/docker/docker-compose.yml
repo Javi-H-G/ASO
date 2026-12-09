@@ -1,0 +1,46 @@
+services:
+  nodo-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: arena-web
+    hostname: nodo-web
+    networks:
+      - arena_net
+
+  nodo-servicios:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: arena-servicios
+    hostname: nodo-servicios
+    networks:
+      - arena_net
+
+  control:
+    image: ubuntu:24.04
+    container_name: arena-control
+    hostname: control
+    command: >
+      bash -c "apt-get update &&
+               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ansible sshpass openssh-client &&
+               mkdir -p /root/.ssh &&
+               ssh-keyscan -H nodo-web nodo-servicios >> /root/.ssh/known_hosts 2>/dev/null || true &&
+               sleep infinity"
+    volumes:
+      - ../ansible.cfg:/proyecto/ansible.cfg
+      - ../inventory.yml:/proyecto/inventory.yml
+      - ../playbook.yml:/proyecto/playbook.yml
+      - ../group_vars:/proyecto/group_vars
+      - ../host_vars:/proyecto/host_vars
+      - ../templates:/proyecto/templates
+    working_dir: /proyecto
+    depends_on:
+      - nodo-web
+      - nodo-servicios
+    networks:
+      - arena_net
+
+networks:
+  arena_net:
+    driver: bridge

@@ -1,0 +1,112 @@
+---
+- name: Desplegar y configurar nodos web de Arena Pixel Sur
+  hosts: web
+  become: true
+
+  handlers:
+    - name: Registrar actualizacion de ficha web
+      ansible.builtin.debug:
+        msg: "Se ha actualizado /etc/arena_pixel_sur_nodo.txt en {{ inventory_hostname }}"
+
+  tasks:
+    - name: Actualizar cache e instalar paquetes base
+      ansible.builtin.apt:
+        name: "{{ paquetes_base }}"
+        state: present
+        update_cache: true
+
+    - name: Crear directorio raiz del portal web
+      ansible.builtin.file:
+        path: "{{ web_root }}"
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: "0755"
+
+    - name: Crear pagina de bienvenida del torneo
+      ansible.builtin.copy:
+        dest: "{{ web_root }}/index.html"
+        content: |
+          <h1>{{ org_name }}</h1>
+          <p>Rol: {{ rol_nodo }}</p>
+          <p>Torneo activo: {{ torneo_activo }}</p>
+        owner: ansible
+        group: ansible
+        mode: "0644"
+
+    - name: Generar ficha de estado del nodo web
+      ansible.builtin.template:
+        src: templates/estado_nodo.j2
+        dest: /etc/arena_pixel_sur_nodo.txt
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Registrar actualizacion de ficha web
+
+    - name: Consultar tiempo de encendido del nodo web
+      ansible.builtin.command:
+        cmd: uptime -p
+      register: resultado_uptime_web
+      changed_when: false
+
+    - name: Mostrar tiempo de encendido en nodos web
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ resultado_uptime_web.stdout }}"
+      when: "'web' in group_names"
+
+- name: Desplegar y configurar nodos de servicios de Arena Pixel Sur
+  hosts: servicios
+  become: true
+
+  handlers:
+    - name: Registrar actualizacion de ficha de servicios
+      ansible.builtin.debug:
+        msg: "Se ha actualizado /etc/arena_pixel_sur_nodo.txt en {{ inventory_hostname }}"
+
+  tasks:
+    - name: Actualizar cache e instalar paquetes base
+      ansible.builtin.apt:
+        name: "{{ paquetes_base }}"
+        state: present
+        update_cache: true
+
+    - name: Crear directorios de partidas y respaldos
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: ansible
+        group: ansible
+        mode: "0755"
+      loop:
+        - "{{ dir_partidas }}"
+        - "{{ dir_backups }}"
+
+    - name: Crear cuentas de usuarios del staff del torneo
+      ansible.builtin.user:
+        name: "{{ item.nombre }}"
+        groups: "{{ item.grupo }}"
+        append: true
+        shell: /bin/bash
+        create_home: true
+        state: present
+      loop: "{{ usuarios_staff }}"
+
+    - name: Generar ficha de estado del nodo de servicios
+      ansible.builtin.template:
+        src: templates/estado_nodo.j2
+        dest: /etc/arena_pixel_sur_nodo.txt
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Registrar actualizacion de ficha de servicios
+
+    - name: Consultar espacio libre en raiz
+      ansible.builtin.command:
+        cmd: df -h /
+      register: resultado_df_servicios
+      changed_when: false
+
+    - name: Confirmar comprobacion de espacio en nodos de servicios
+      ansible.builtin.debug:
+        msg: "Espacio comprobado en {{ inventory_hostname }} (rc={{ resultado_df_servicios.rc }})"
+      when: resultado_df_servicios.rc == 0

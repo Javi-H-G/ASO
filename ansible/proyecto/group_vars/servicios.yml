@@ -1,0 +1,9 @@
+---
+rol_nodo: "Servidor de Partidas y Respaldos"
+dir_partidas: "/opt/arena/partidas"
+dir_backups: "/opt/arena/backups"
+usuarios_staff:
+  - nombre: "arbitro1"
+    grupo: "sudo"
+  - nombre: "tecnico_lan"
+    grupo: "users"
