@@ -8,6 +8,11 @@
       ansible.builtin.debug:
         msg: "Se ha actualizado /etc/arena_pixel_sur_nodo.txt en {{ inventory_hostname }}"
 
+    - name: Recargar Apache
+      ansible.builtin.service:
+        name: apache2
+        state: reloaded
+
   tasks:
     - name: Actualizar cache e instalar paquetes base
       ansible.builtin.apt:
@@ -15,12 +20,17 @@
         state: present
         update_cache: true
 
+    - name: Instalar servidor web Apache
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+
     - name: Crear directorio raiz del portal web
       ansible.builtin.file:
         path: "{{ web_root }}"
         state: directory
-        owner: ansible
-        group: ansible
+        owner: www-data
+        group: www-data
         mode: "0755"
 
     - name: Crear pagina de bienvenida del torneo
@@ -30,9 +40,43 @@
           <h1>{{ org_name }}</h1>
           <p>Rol: {{ rol_nodo }}</p>
           <p>Torneo activo: {{ torneo_activo }}</p>
-        owner: ansible
-        group: ansible
+        owner: www-data
+        group: www-data
         mode: "0644"
+
+    - name: Ajustar DocumentRoot en el sitio por defecto de Apache
+      ansible.builtin.lineinfile:
+        path: /etc/apache2/sites-available/000-default.conf
+        regexp: '^\s*DocumentRoot\s+'
+        line: "    DocumentRoot {{ web_root }}"
+      notify: Recargar Apache
+
+    - name: Crear configuracion de acceso al directorio web_root
+      ansible.builtin.copy:
+        dest: /etc/apache2/conf-available/arena-web.conf
+        content: |
+          <Directory {{ web_root }}>
+              Options Indexes FollowSymLinks
+              AllowOverride None
+              Require all granted
+          </Directory>
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Recargar Apache
+
+    - name: Activar configuracion de acceso en Apache
+      ansible.builtin.file:
+        src: /etc/apache2/conf-available/arena-web.conf
+        dest: /etc/apache2/conf-enabled/arena-web.conf
+        state: link
+      notify: Recargar Apache
+
+    - name: Asegurar que Apache esta arrancado y habilitado
+      ansible.builtin.service:
+        name: apache2
+        state: started
+        enabled: true
 
     - name: Generar ficha de estado del nodo web
       ansible.builtin.template:

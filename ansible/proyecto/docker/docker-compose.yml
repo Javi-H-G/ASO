@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile
     container_name: arena-web
     hostname: nodo-web
+    ports:
+      - "8080:80"
     networks:
       - arena_net
 

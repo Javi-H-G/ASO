@@ -11,7 +11,9 @@ Datos del sistema:
 - Arquitectura : {{ ansible_facts['architecture'] }}
 - CPU virtuales: {{ ansible_facts['processor_vcpus'] }}
 - Memoria RAM  : {{ ansible_facts['memtotal_mb'] }} MB
-- IP principal : {{ ansible_facts['default_ipv4']['address'] }}
+- IP principal : {% if ansible_facts['default_ipv4']['address'] is defined %}
+    {{ ansible_facts['default_ipv4']['address'] }}
+    {% else %}No asignada{% endif %}
 
 Configuracion especifica:
 {% if 'web' in group_names %}
