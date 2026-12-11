@@ -3,27 +3,12 @@
   hosts: web
   become: true
 
-  handlers:
-    - name: Registrar actualizacion de ficha web
-      ansible.builtin.debug:
-        msg: "Se ha actualizado /etc/arena_pixel_sur_nodo.txt en {{ inventory_hostname }}"
-
-    - name: Recargar Apache
-      ansible.builtin.service:
-        name: apache2
-        state: reloaded
-
   tasks:
-    - name: Actualizar cache e instalar paquetes base
+    - name: Actualizar cache e instalar paquetes y Apache
       ansible.builtin.apt:
-        name: "{{ paquetes_base }}"
+        name: "{{ paquetes_base + ['apache2'] }}"
         state: present
         update_cache: true
-
-    - name: Instalar servidor web Apache
-      ansible.builtin.apt:
-        name: apache2
-        state: present
 
     - name: Crear directorio raiz del portal web
       ansible.builtin.file:
@@ -44,34 +29,6 @@
         group: www-data
         mode: "0644"
 
-    - name: Ajustar DocumentRoot en el sitio por defecto de Apache
-      ansible.builtin.lineinfile:
-        path: /etc/apache2/sites-available/000-default.conf
-        regexp: '^\s*DocumentRoot\s+'
-        line: "    DocumentRoot {{ web_root }}"
-      notify: Recargar Apache
-
-    - name: Crear configuracion de acceso al directorio web_root
-      ansible.builtin.copy:
-        dest: /etc/apache2/conf-available/arena-web.conf
-        content: |
-          <Directory {{ web_root }}>
-              Options Indexes FollowSymLinks
-              AllowOverride None
-              Require all granted
-          </Directory>
-        owner: root
-        group: root
-        mode: "0644"
-      notify: Recargar Apache
-
-    - name: Activar configuracion de acceso en Apache
-      ansible.builtin.file:
-        src: /etc/apache2/conf-available/arena-web.conf
-        dest: /etc/apache2/conf-enabled/arena-web.conf
-        state: link
-      notify: Recargar Apache
-
     - name: Asegurar que Apache esta arrancado y habilitado
       ansible.builtin.service:
         name: apache2
@@ -85,7 +42,6 @@
         owner: root
         group: root
         mode: "0644"
-      notify: Registrar actualizacion de ficha web
 
     - name: Consultar tiempo de encendido del nodo web
       ansible.builtin.command:
@@ -98,34 +54,37 @@
         msg: "{{ inventory_hostname }}: {{ resultado_uptime_web.stdout }}"
       when: "'web' in group_names"
 
-- name: Desplegar y configurar nodos de servicios de Arena Pixel Sur
+- name: Desplegar y configurar servidor de copias de seguridad
   hosts: servicios
   become: true
 
   handlers:
-    - name: Registrar actualizacion de ficha de servicios
-      ansible.builtin.debug:
-        msg: "Se ha actualizado /etc/arena_pixel_sur_nodo.txt en {{ inventory_hostname }}"
+    - name: Reiniciar cron
+      ansible.builtin.service:
+        name: cron
+        state: restarted
 
   tasks:
-    - name: Actualizar cache e instalar paquetes base
+    - name: Actualizar cache e instalar paquetes y de backup
       ansible.builtin.apt:
-        name: "{{ paquetes_base }}"
+        name: "{{ paquetes_base + paquetes_backup }}"
         state: present
         update_cache: true
 
-    - name: Crear directorios de partidas y respaldos
+    - name: Crear directorio de copias de seguridad
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: "{{ dir_backups }}"
         state: directory
         owner: ansible
         group: ansible
         mode: "0755"
-      loop:
-        - "{{ dir_partidas }}"
-        - "{{ dir_backups }}"
 
-    - name: Crear cuentas de usuarios del staff del torneo
+    - name: Crear grupo de backup
+      ansible.builtin.group:
+        name: "{{ grupo_backup }}"
+        state: present
+
+    - name: Crear usuario de backup
       ansible.builtin.user:
         name: "{{ item.nombre }}"
         groups: "{{ item.grupo }}"
@@ -133,16 +92,21 @@
         shell: /bin/bash
         create_home: true
         state: present
-      loop: "{{ usuarios_staff }}"
+      loop: "{{ usuarios_backup }}"
 
-    - name: Generar ficha de estado del nodo de servicios
-      ansible.builtin.template:
-        src: templates/estado_nodo.j2
-        dest: /etc/arena_pixel_sur_nodo.txt
-        owner: root
-        group: root
-        mode: "0644"
-      notify: Registrar actualizacion de ficha de servicios
+    - name: Programar respaldo diario con rsync
+      ansible.builtin.cron:
+        name: "Respaldo diario del portal web"
+        minute: "{{ cron_minuto_respaldo }}"
+        hour: "{{ cron_hora_respaldo }}"
+        job: "rsync -a {{ dir_origen }}/ {{ dir_backups }}/"
+        user: "{{ usuarios_backup[0].nombre }}"
+      notify: Reiniciar cron
+
+    - name: Verificar que el directorio de backups existe
+      ansible.builtin.stat:
+        path: "{{ dir_backups }}"
+      register: resultado_stat_backups
 
     - name: Consultar espacio libre en raiz
       ansible.builtin.command:
@@ -150,7 +114,15 @@
       register: resultado_df_servicios
       changed_when: false
 
-    - name: Confirmar comprobacion de espacio en nodos de servicios
+    - name: Generar ficha de estado del nodo de backup
+      ansible.builtin.template:
+        src: templates/estado_nodo.j2
+        dest: /etc/arena_pixel_sur_nodo.txt
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Confirmar comprobacion de espacio en nodo de backup
       ansible.builtin.debug:
         msg: "Espacio comprobado en {{ inventory_hostname }} (rc={{ resultado_df_servicios.rc }})"
       when: resultado_df_servicios.rc == 0

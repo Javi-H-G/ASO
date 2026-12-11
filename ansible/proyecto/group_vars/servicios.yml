@@ -1,9 +1,10 @@
 ---
-rol_nodo: "Servidor de Partidas y Respaldos"
-dir_partidas: "/opt/arena/partidas"
+rol_nodo: "Servidor de Copias de Seguridad"
 dir_backups: "/opt/arena/backups"
-usuarios_staff:
-  - nombre: "arbitro1"
-    grupo: "sudo"
-  - nombre: "tecnico_lan"
-    grupo: "users"
+dir_origen: "/var/www/html"
+grupo_backup: "backup"
+usuarios_backup:
+  - nombre: "operario_backup"
+    grupo: "backup"
+cron_hora_respaldo: "2"
+cron_minuto_respaldo: "30"

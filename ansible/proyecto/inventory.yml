@@ -1,7 +1,7 @@
 all:
   vars:
-    ansible_password: "{{ vault_ssh_password | default('ansible') }}"
-    ansible_become_password: "{{ vault_ssh_password | default('ansible') }}"
+    ansible_password: "{{ vault_ssh_password }}"
+    ansible_become_password: "{{ vault_ssh_password }}"
   children:
     web:
       hosts:

@@ -17,7 +17,7 @@ La infraestructura se ha desplegado en un entorno de contenedores aislado (**Doc
 
 * **Grupo `web` — Portal de Torneos (`nodo-web`):**
   * **Función:** Servidor frontal encargado de alojar la web pública de *Arena Pixel Sur* (horarios, normativa y estado del torneo activo).
-  * **Automatización aplicada:** Instalación y gestión del servidor web (Nginx), despliegue de una página de estado dinámica generada mediante plantilla **Jinja2** (que combina variables de entorno/torneo con *ansible_facts* como el nombre de host, dirección IP y sistema operativo) y recarga automática del servicio mediante *handlers* ante cambios de configuración.
+  * **Automatización aplicada:** Instalación y gestión del servidor web (Apache), despliegue de una página de estado dinámica generada mediante plantilla **Jinja2** (que combina variables de entorno/torneo con *ansible_facts* como el nombre de host, dirección IP y sistema operativo) y recarga automática del servicio mediante *handlers* ante cambios de configuración.
 
 * **Grupo `servicios` — Nodo de Soporte y Partidas (`nodo-servicios`):**
   * **Función:** Servidor interno destinado a la gestión de árbitros, directorios de configuración de partidas, respaldos y parámetros internos del evento.

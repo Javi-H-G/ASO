@@ -1,3 +1,2 @@
 ---
-descripcion_host: "Motor de partidas y almacenamiento de replays"
-puerto_servicio_interno: 27015
+descripcion_host: "Servidor de copias de seguridad del portal web"

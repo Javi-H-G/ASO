@@ -20,15 +20,11 @@ services:
       - arena_net
 
   control:
-    image: ubuntu:24.04
+    build:
+      context: .
+      dockerfile: Ansible.dockerfile
     container_name: arena-control
     hostname: control
-    command: >
-      bash -c "apt-get update &&
-               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ansible sshpass openssh-client &&
-               mkdir -p /root/.ssh &&
-               ssh-keyscan -H nodo-web nodo-servicios >> /root/.ssh/known_hosts 2>/dev/null || true &&
-               sleep infinity"
     volumes:
       - ../ansible.cfg:/proyecto/ansible.cfg
       - ../inventory.yml:/proyecto/inventory.yml
@@ -36,7 +32,9 @@ services:
       - ../group_vars:/proyecto/group_vars
       - ../host_vars:/proyecto/host_vars
       - ../templates:/proyecto/templates
+      - ../.vault_pass:/proyecto/.vault_pass
     working_dir: /proyecto
+    command: bash -c "chmod 644 /proyecto/.vault_pass 2>/dev/null; sleep infinity"
     depends_on:
       - nodo-web
       - nodo-servicios

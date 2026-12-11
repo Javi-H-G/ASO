@@ -1,0 +1,9 @@
+---
+org_name: "Arena Pixel Sur"
+paquetes_base:
+  - curl
+  - vim
+  - htop
+paquetes_backup:
+  - rsync
+  - cron

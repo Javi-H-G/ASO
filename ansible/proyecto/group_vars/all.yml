@@ -1,8 +1,0 @@
----
-org_name: "Arena Pixel Sur"
-entorno: "produccion"
-admin_email: "soporte@arenapixelsur.local"
-paquetes_base:
-  - curl
-  - vim
-  - htop

@@ -1,8 +1,6 @@
 Organizacion : {{ org_name }}
-Entorno      : {{ entorno }}
 Rol del nodo : {{ rol_nodo }}
 Descripcion  : {{ descripcion_host }}
-Contacto     : {{ admin_email }}
 
 Datos del sistema:
 - Hostname     : {{ ansible_facts['hostname'] }}
@@ -18,12 +16,15 @@ Datos del sistema:
 Configuracion especifica:
 {% if 'web' in group_names %}
 - Torneo activo   : {{ torneo_activo }}
-- Puerto web      : {{ web_port }}
 - Directorio web  : {{ web_root }}
-- Max. conexiones : {{ max_conexiones_web }}
 {% endif %}
 {% if 'servicios' in group_names %}
-- Dir. partidas   : {{ dir_partidas }}
 - Dir. backups    : {{ dir_backups }}
-- Puerto interno  : {{ puerto_servicio_interno }}
+- Dir. origen     : {{ dir_origen }}
+- Grupo backup    : {{ grupo_backup }}
+- Usuarios backup :
+{% for usuario in usuarios_backup %}
+    - {{ usuario.nombre }} ({{ usuario.grupo }})
+{% endfor %}
+- Respaldo diario : {{ cron_hora_respaldo }}:{{ cron_minuto_respaldo }}
 {% endif %}
