@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pipx \
     ca-certificates \
     python3-apt \
+    less \
   && rm -rf /var/lib/apt/lists/* \
   && pipx install ansible-lint
 
